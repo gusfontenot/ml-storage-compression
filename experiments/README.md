@@ -53,11 +53,5 @@ benchmark and the experiment with recent CPU activity.
 
 ## Reproduce the experiments
 
-- See the [reproduction instructions](../docs/REPRODUCE.md) for setup, data collection, and the saved validation check.
-- For the CPU-feature comparison, use Linux with a working systemd user bus and the cgroup v2 CPU controller. Choose a new output directory each time.
-
-```bash
-.venv/bin/python -m benchmarks.compare_cpu_features --output artifacts/cpu_features_01
-```
-
+- See the [reproduction guide](../docs/REPRODUCE.md) for setup and commands for the CPU-feature comparison and earlier pilot runs.
 - The [run history](runs.csv) records earlier experiments. Generated models, reports, and raw measurements are saved locally under `artifacts/`.
