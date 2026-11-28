@@ -20,7 +20,8 @@ import zstandard
 # Direct script imports.
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from compression_ml.selector import PILOT_FEATURES, choose, load_model, predict
+from benchmarks.cpu_state import observe_cpu
+from compression_ml.selector import RUNTIME_FEATURES, choose, load_model, predict
 
 CODECS = ("none", "lz4", "zstd")
 
@@ -261,8 +262,6 @@ def run(args):
         if not math.isfinite(args.budget_us) or args.budget_us <= 0:
             raise ValueError("--budget-us must be positive and finite")
         model = load_model(args.model)
-        if tuple(model["features"]) != PILOT_FEATURES:
-            raise ValueError("Four-feature pilot model required")
     elif args.model is not None or args.budget_us is not None:
         raise ValueError("Use --codec ml with --model and --budget-us")
     codecs = CODECS if args.codec in ("all", "ml") else (args.codec,)
@@ -271,9 +270,14 @@ def run(args):
     if not source.is_file() or source.stat().st_size == 0:
         raise ValueError("Nonempty input file required")
 
-    monitor, reason = detect_cgroup(args.require_cgroup or model is not None)
-    if model is not None and monitor.initial_limits["quota_us"] == "max":
-        raise ValueError("ML mode requires a finite CPU quota")
+    runtime_cpu = getattr(args, "runtime_cpu", False) or (
+        model is not None and "cpu_utilization" in model["features"]
+    )
+    contend = getattr(args, "cpu_contention", False)
+    needs_quota = model is not None or runtime_cpu or contend
+    monitor, reason = detect_cgroup(args.require_cgroup or needs_quota)
+    if needs_quota and monitor.initial_limits["quota_us"] == "max":
+        raise ValueError("ML mode, CPU sampling and contention require a finite CPU quota")
 
     if monitor:
         print(f"Cgroup: {monitor.directory}")
@@ -321,6 +325,9 @@ def run(args):
         },
     }
 
+    if runtime_cpu or contend:
+        metadata.update(runtime_cpu=runtime_cpu, cpu_contention=contend)
+
     metadata_path = args.output / "metadata.json"
     metadata_path.write_text(json.dumps(metadata, indent=2) + "\n")
 
@@ -335,8 +342,12 @@ def run(args):
     run_start = time.perf_counter_ns()
 
     try:
-        with (args.output / "baseline.csv").open("x", newline="") as csv_file:
-            writer = csv.DictWriter(csv_file, fieldnames=FIELDS)
+        with (
+            observe_cpu(monitor, runtime_cpu, contend) as history,
+            (args.output / "baseline.csv").open("x", newline="") as csv_file,
+        ):
+            fields = (*FIELDS, *RUNTIME_FEATURES, "cpu_window_us") if runtime_cpu else FIELDS
+            writer = csv.DictWriter(csv_file, fieldnames=fields)
             writer.writeheader()
 
             for repeat in range(args.repeats):
@@ -353,15 +364,19 @@ def run(args):
                         if args.codec == "all":
                             rng.shuffle(order)
 
+                        runtime_context = {}
                         for position, codec in enumerate(order):
                             decision_cpu_start = time.process_time_ns()
                             decision_start = time.perf_counter_ns()
+                            if history and position == 0:
+                                runtime_context = history.context()
                             entropy = sample_entropy(data)
                             context = {"chunk_bytes": len(data), "sample_entropy": entropy}
                             if model is not None:
                                 limits = monitor.limits()
                                 context["quota_fraction"] = limits["quota_fraction"]
                                 context["period_us"] = limits["period_us"]
+                            context.update(runtime_context)
                             features_finished = time.perf_counter_ns()
                             prediction_us = 0
                             outside_range = ""
@@ -400,6 +415,7 @@ def run(args):
                                 "budget_us": args.budget_us if model is not None else "",
                                 "budget_missed": budget_missed,
                                 "outside_training_range": outside_range,
+                                **runtime_context,
                                 **metrics,
                             })
 
@@ -486,6 +502,8 @@ if __name__ == "__main__":
         "--codec", choices=("all", "ml", *CODECS), default="all",
         help="Fixed codec, all codecs, or ML",
     )
+    parser.add_argument("--runtime-cpu", action="store_true", help="Capture pre-decision CPU activity")
+    parser.add_argument("--cpu-contention", action="store_true", help="Run a CPU peer in the same cgroup")
     parser.add_argument("--model", type=Path, help="ML model JSON")
     parser.add_argument("--budget-us", type=float, help="ML write budget (microseconds)")
     parser.add_argument(

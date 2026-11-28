@@ -1,82 +1,63 @@
 # Experiments
 
-## Record
+This log follows the selector from the first pilot through the two-machine
+benchmark and the experiment with recent CPU activity.
 
-- History: `experiments/runs.csv` — one row per policy.
-- Saved: settings, workload split, data/model hashes, savings, latency, misses, overhead.
-- Output: new directory per run; existing logged models stay unchanged.
-- Budget: 1,000 µs provisional. All 128 local live decisions exceeded it. Agree on the target before final testing.
-- Budget misses: writes for replay; full decisions for live runs.
+## 01 — Train the pilot on VM data
 
-## 01 — Pilot
+- Collected 288 codec measurements across three generated workloads.
+- Trained on the random and repetitive workloads and held out the mixed workload.
+- Used chunk size, sample entropy, CPU quota, and CPU period as model inputs.
+- We scored the pilot's choices using saved measurements (offline replay). It chose no compression for all 32 decisions and missed the 1 ms budget on 8.
+- Saved the [pilot model](../models/pilot/model.json) and [evaluation](../models/pilot/evaluation.json).
 
-- Model: `models/pilot/model.json`.
-- Data: 288 VM measurements; three generated workloads.
-- Training: random + repetitive. Test: mixed.
-- Result: 0% savings; 25% write-budget misses (offline replay).
-- Finding: mixed-data compressed size was overpredicted.
-- Status: baseline saved; original results imported into the history.
+## 02 — Check the pilot live on Ubuntu
 
-## 02 — More data
+- Ran no compression, LZ4, Zstandard, and the pilot on `local_mixed` at 25% and 50% CPU quotas.
+- We read back all 128 writes and verified their contents. All 128 exceeded the provisional 1 ms budget.
+- Saved the [live run summary](local_live_01.json).
 
-- Local pilot check: passed at both quotas; 128 verified writes.
-- Live summary: `experiments/local_live_01.json`.
-- Raw checks: `artifacts/local_live_01/`.
-- Coverage: nine mixes, from repetitive to random.
-- Repeats: five. Chunks: eight per workload, 1 MiB each.
-- CPU: 25% and 50%, 100 ms period.
-- Expected: 2,160 measured codec rows.
-- Validation: `mix_3072`. Final test: `mix_1536`.
-- Files: `development.csv`, `test.csv`, raw trials, `collection.json`.
-- Status: complete on local Ubuntu.
-- Saved: `data/local_ubuntu_expanded_01/`.
-- Raw trials: `artifacts/local_ubuntu_expanded_01/`.
-- Environment and source commit: `data/local_ubuntu_expanded_01/environment.json`.
+## 03 — Collect more training data on Ubuntu
 
-Next collection: same machine, new output directory:
+- Expanded from three workload levels to nine, from repetitive to random.
+- Collected 2,160 codec measurements using 1 MiB chunks, eight chunks per workload, and five passes at each quota. The quotas were 25% and 50% with a 100 ms period.
+- Set aside `mix_3072` for validation and `mix_1536` for the final test.
+- Saved the [development data](../data/local_ubuntu_expanded_01/development.csv), [final test data](../data/local_ubuntu_expanded_01/test.csv), and [collection settings](../data/local_ubuntu_expanded_01/collection.json).
 
-```bash
-.venv/bin/python benchmarks/collect_pilot.py --expanded --output artifacts/local_ubuntu_expanded_02
-```
+## 04 — Retrain and validate the selector
 
-Require `collection.json` status `complete`. Timing spikes stay in the data.
+- Kept the pilot's four inputs and trained a new tree model on 560 decisions from seven workloads. Validated on all 80 `mix_3072` decisions.
+- Compared with the original VM-trained pilot on the same validation data. LZ4's mean size prediction error fell from 256,542 to 131,032 bytes. Zstandard's fell from 260,818 to 133,962 bytes.
+- In offline replay, the retrained selector chose Zstandard for all 80 decisions and saved 24.9%. Fixed LZ4 was faster, and all 80 ML writes exceeded the 1 ms budget.
+- Saved the [retrained model](../models/local_v2_validation/model.json) and [validation report](../models/local_v2_validation/evaluation.json).
 
-## 03 — Validation
+## 05 — Benchmark the retrained model on both machines
 
-```bash
-.venv/bin/python -m compression_ml.selector data/local_ubuntu_expanded_01/development.csv \
-  --feature-set pilot --holdout-workload mix_3072 --role validation \
-  --budget-us 1000 --output models/local_v2_validation
-```
+- Ran the live `mix_1536` benchmark on Gus's VM and Joel's Ubuntu WSL setup. The commit (`b978922`), input, and retrained model matched across machines.
+- Tested no compression, LZ4, Zstandard, and ML. Each policy wrote 40 chunks at each quota (25% and 50%). The CPU period was 100 ms, and the budget was 2 ms.
+- Used 1 MiB chunks and five passes. We calculated p95 from the 38th of 40 sorted decision times.
+- The model chose LZ4 on all 80 ML writes on each machine and matched fixed LZ4's 61.96% storage savings.
+- On Gus's VM, ML missed the 2 ms target on 4 of 80 writes and fixed LZ4 missed it on 0 of 80. On Joel's Ubuntu rerun, both policies missed all 80. All writes passed readback.
+- The Ubuntu rerun had lower median latency across all eight tests. The local file `artifacts/ubuntu_final_fewer_apps_20261124_144612/comparison_all_runs.csv` compares both Ubuntu runs with the VM.
 
-- Status: complete; 560 training decisions, 80 validation decisions.
-- Training: seven mixes. Validation: one entire mix, all quotas and repeats.
-- Result: ML chose Zstandard; 24.9% savings; 100% missed the 1 ms write budget.
-- LZ4 was faster in this validation.
-- Size error, LZ4: 256,542 → 131,032 bytes; Zstandard: 260,818 → 133,962 bytes.
-- Comparison: original VM-trained model vs new locally trained model, same local validation data.
-- Compare: size/time prediction errors, savings, budget misses, fixed codecs.
-- Tune if needed: `--max-depth`, `--min-samples-leaf`; new output per attempt.
-- Final test: keep `test.csv` unused during tuning.
+## 06 — Test recent CPU activity as a model input
 
-## 04 — Final test
+- Trained two trees with the same settings and 448 training decisions. We validated both on the same 64 held-out `mix_3072` decisions and kept `mix_1536` out of this experiment.
+- The full model adds two inputs before choosing a codec. CPU utilization shows how much of the recent CPU allowance the group used, capped at 100%. Recent throttling shows how often Linux made the group wait, measured as a share of counted CPU periods. Each sample covers at least one CPU period.
+- Ran live tests at 25% and 50% quotas with a 100 ms period and a 2 ms budget. A CPU peer shared the quota in half the rounds.
+- LZ4's mean absolute latency prediction error fell from 9.28 to 7.56 ms (18.5% lower).
+- The full model compressed 7 of 64 live chunks. It saved 3.83% at the 25% quota and 1.54% at 50%. The pilot left all 64 chunks uncompressed.
+- Typical writes took longer with the full model. Median decision latency rose from 5.74 to 7.77 ms at the 25% quota and from 4.39 to 4.97 ms at 50%.
+- Both models missed the 2 ms budget on every write. All 320 live writes across the five policies passed readback.
+- The run's `results.json` records prediction errors, codec counts, storage savings, latency, and model hashes.
 
-Pending: agree on the budget and choose settings using validation. Example command:
+## Reproduce the experiments
+
+- See the [reproduction instructions](../docs/REPRODUCE.md) for setup, data collection, and the saved validation check.
+- For the CPU-feature comparison, use Linux with a working systemd user bus and the cgroup v2 CPU controller. Choose a new output directory each time.
 
 ```bash
-.venv/bin/python -m compression_ml.selector data/local_ubuntu_expanded_01/development.csv \
-  --feature-set pilot --test-data data/local_ubuntu_expanded_01/test.csv \
-  --budget-us 1000 --output models/v2_final
+.venv/bin/python -m benchmarks.compare_cpu_features --output artifacts/cpu_features_01
 ```
 
-- Use the chosen tree settings; defaults are depth 5, leaf size 2.
-- Training: all development workloads. Test: reserved workload.
-- One final evaluation; further tuning needs a new reserved test set.
-- These are held-out generated mix levels, not independent real datasets.
-
-## 05 — Live comparison
-
-- Same machine: new ML model, none, LZ4, Zstandard in separate cgroups.
-- Match: workload, quota, period, chunk size, repeats.
-- Measure: full decision latency, throughput, savings, CPU, prediction cost.
-- Next: real datasets; C++ storage integration; more periods/chunk sizes; CPU feature study.
+- The [run history](runs.csv) records earlier experiments. Generated models, reports, and raw measurements are saved locally under `artifacts/`.
