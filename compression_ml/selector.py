@@ -16,6 +16,7 @@ BASIC = ("chunk_bytes", "sample_entropy", "cpu_utilization")
 CPU = ("quota_fraction", "period_us", "recent_throttle_fraction")
 FEATURES = BASIC + CPU
 PILOT_FEATURES = ("chunk_bytes", "sample_entropy", "quota_fraction", "period_us")
+RUNTIME_FEATURES = ("cpu_utilization", "recent_throttle_fraction")
 TARGETS = ("stored_bytes", "write_latency_us")
 
 

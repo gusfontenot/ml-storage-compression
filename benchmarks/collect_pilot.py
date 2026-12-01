@@ -43,8 +43,8 @@ def make_input(path, random_bytes_per_block, rng):
                 stream.write(rng.randbytes(random_bytes_per_block))
 
 
-def collect_trial(benchmark, source, workload, quota, codec, destination):
-    # Separate cgroup per codec.
+def collect_trial(benchmark, source, workload, quota, codec, destination, *,
+                  extra_options=()):
     subprocess.run([
         "systemd-run", "--user", "--wait", "--pipe", "--collect",
         "--expand-environment=no",
@@ -53,24 +53,27 @@ def collect_trial(benchmark, source, workload, quota, codec, destination):
         sys.executable, str(benchmark), str(source),
         "--codec", codec, "--chunk-bytes", str(CHUNK_BYTES),
         "--repeats", "1", "--workload-id", workload, "--require-cgroup",
-        "--output", str(destination),
+        "--output", str(destination), *extra_options,
     ], check=True)
 
     metadata = json.loads((destination / "metadata.json").read_text())
-    if metadata["status"] != "complete" or metadata["trials"] != CHUNKS:
+    expected_codecs = CODECS if codec in ("all", "ml") else (codec,)
+    expected_count = CHUNKS * (len(CODECS) if codec == "all" else 1)
+    if metadata["status"] != "complete" or metadata["trials"] != expected_count:
         raise ValueError(f"Incomplete benchmark: {destination}")
 
     with (destination / "baseline.csv").open(newline="") as stream:
         rows = list(csv.DictReader(stream))
 
     indices = {int(row["chunk_index"]) for row in rows}
-    if len(rows) != CHUNKS or indices != set(range(CHUNKS)):
+    pairs = {(int(row["chunk_index"]), row["codec"]) for row in rows}
+    if len(rows) != expected_count or len(pairs) != expected_count or indices != set(range(CHUNKS)):
         raise ValueError(f"Unexpected chunks: {destination}")
 
     for row in rows:
         if (
             row["workload_id"] != workload
-            or row["codec"] != codec
+            or row["codec"] not in expected_codecs
             or row["verified"] != "True"
             or row["cgroup_available"] != "True"
             or int(row["chunk_bytes"]) != CHUNK_BYTES
@@ -83,7 +86,8 @@ def collect_trial(benchmark, source, workload, quota, codec, destination):
     return rows
 
 
-def write_csv(path, groups, expected=None):
+def write_csv(path, groups, expected=None, *, feature_names=FEATURES):
+    fields = ("workload_id", "decision_id", "codec", *feature_names, *TARGETS)
     if expected is None:
         expected = len(WORKLOADS) * len(QUOTAS) * ROUNDS * CHUNKS
     if len(groups) != expected:
@@ -94,19 +98,19 @@ def write_csv(path, groups, expected=None):
         if len(rows) != len(CODECS) or {row["codec"] for row in rows} != set(CODECS):
             raise ValueError(f"Incomplete codec group: {key}")
 
-        features = {tuple(float(row[name]) for name in FEATURES) for row in rows}
+        features = {tuple(float(row[name]) for name in feature_names) for row in rows}
         if len(features) != 1:
             raise ValueError(f"Mismatched inputs: {key}")
 
         for row in rows:
-            numbers = [float(row[name]) for name in (*FEATURES, *TARGETS)]
+            numbers = [float(row[name]) for name in (*feature_names, *TARGETS)]
             if any(not math.isfinite(value) or value < 0 for value in numbers):
                 raise ValueError(f"Invalid measurement: {key}")
             if float(row["sample_entropy"]) > 8 or float(row["write_latency_us"]) <= 0:
                 raise ValueError(f"Invalid entropy or latency: {key}")
 
     with path.open("x", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=FIELDS)
+        writer = csv.DictWriter(stream, fieldnames=fields)
         writer.writeheader()
         for key in sorted(groups):
             writer.writerows(sorted(groups[key], key=lambda row: row["codec"]))
