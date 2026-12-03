@@ -449,6 +449,12 @@ def run(args):
         metadata["trials"] = sum(total["count"] for total in totals.values())
         metadata["codec_counts"] = {codec: total["count"] for codec, total in totals.items()}
         total_input = sum(t["input"] for t in totals.values())
+
+        # The throughput across the whole experimental run
+        metadata["run_throughput_mib_s"] = (
+            total_input / 2**20 / metadata["run_elapsed_seconds"]
+        )
+
         total_decision_us = sum(t["decision_us"] for t in totals.values())
         prediction_us = sum(total["prediction_us"] for total in totals.values())
         misses = sum(total["budget_misses"] for total in totals.values())
