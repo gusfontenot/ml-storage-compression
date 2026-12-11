@@ -1,0 +1,431 @@
+{
+  "data_sha256": "936469071baf1dc466d464d61f7d7ebb738e7d176e837218122ef88578f894e1",
+  "training_decisions": {
+    "original": 448,
+    "expanded": 4032
+  },
+  "validation_decisions": {
+    "original": 64,
+    "expanded": 576
+  },
+  "budget_us": 2000,
+  "note": "Offline replay. Both training sets use fresh measurements. Workload mix_3072 is excluded from all training. Sequential codec labels can reflect different CPU states.",
+  "models": {
+    "original_pilot": {
+      "sha256": "73a3e3d14c974d104ac053f6698ba6077fb88738f39c96e5e918f3e3b4441c0f",
+      "settings": {
+        "max_depth": 5,
+        "min_samples_leaf": 2,
+        "seed": 42
+      },
+      "original_settings": {
+        "prediction_error": {
+          "none": {
+            "stored_bytes": {
+              "mae": 0.0,
+              "median_absolute_error": 0.0
+            },
+            "write_latency_us": {
+              "mae": 11276.42772235577,
+              "median_absolute_error": 10172.5582706044
+            }
+          },
+          "lz4": {
+            "stored_bytes": {
+              "mae": 131059.125,
+              "median_absolute_error": 131046.0
+            },
+            "write_latency_us": {
+              "mae": 12257.885782738098,
+              "median_absolute_error": 10608.921723586313
+            }
+          },
+          "zstd": {
+            "stored_bytes": {
+              "mae": 133744.91666666663,
+              "median_absolute_error": 133779.16666666663
+            },
+            "write_latency_us": {
+              "mae": 15315.06520768229,
+              "median_absolute_error": 14437.644937499996
+            }
+          }
+        },
+        "replay": {
+          "decisions": 64,
+          "storage_savings_fraction": 0.0,
+          "mean_write_latency_us": 15778.43846875,
+          "p95_write_latency_us": 37518.426,
+          "budget_miss_fraction": 1.0,
+          "replayed_serial_throughput_mib_s": 63.37762776592568,
+          "mean_prediction_us": 5.392140625,
+          "codec_counts": {
+            "none": 64,
+            "lz4": 0,
+            "zstd": 0
+          }
+        }
+      },
+      "all_settings": {
+        "prediction_error": {
+          "none": {
+            "stored_bytes": {
+              "mae": 589824.0,
+              "median_absolute_error": 786432.0
+            },
+            "write_latency_us": {
+              "mae": 10764.533879120881,
+              "median_absolute_error": 11792.043576923083
+            }
+          },
+          "lz4": {
+            "stored_bytes": {
+              "mae": 576614.5,
+              "median_absolute_error": 725129.5
+            },
+            "write_latency_us": {
+              "mae": 11941.107273489171,
+              "median_absolute_error": 12375.248828125
+            }
+          },
+          "zstd": {
+            "stored_bytes": {
+              "mae": 576778.1666666666,
+              "median_absolute_error": 724439.1666666666
+            },
+            "write_latency_us": {
+              "mae": 13957.568767216433,
+              "median_absolute_error": 13542.345791666667
+            }
+          }
+        },
+        "replay": {
+          "decisions": 576,
+          "storage_savings_fraction": 0.0,
+          "mean_write_latency_us": 7800.688215277778,
+          "p95_write_latency_us": 29009.806,
+          "budget_miss_fraction": 0.8506944444444444,
+          "replayed_serial_throughput_mib_s": 56.08479507527925,
+          "mean_prediction_us": 5.435758680555556,
+          "codec_counts": {
+            "none": 576,
+            "lz4": 0,
+            "zstd": 0
+          }
+        }
+      }
+    },
+    "original_full": {
+      "sha256": "6ec6fdf285bc7b36bf0b9a8860225ffb526c03dd48f2a73c9e4ea1df0313460a",
+      "settings": {
+        "max_depth": 5,
+        "min_samples_leaf": 2,
+        "seed": 42
+      },
+      "original_settings": {
+        "prediction_error": {
+          "none": {
+            "stored_bytes": {
+              "mae": 0.0,
+              "median_absolute_error": 0.0
+            },
+            "write_latency_us": {
+              "mae": 10738.410314310486,
+              "median_absolute_error": 8278.946347826088
+            }
+          },
+          "lz4": {
+            "stored_bytes": {
+              "mae": 131059.125,
+              "median_absolute_error": 131046.0
+            },
+            "write_latency_us": {
+              "mae": 12187.328977072311,
+              "median_absolute_error": 9191.00724228395
+            }
+          },
+          "zstd": {
+            "stored_bytes": {
+              "mae": 133744.91666666663,
+              "median_absolute_error": 133779.16666666663
+            },
+            "write_latency_us": {
+              "mae": 19749.989191688233,
+              "median_absolute_error": 18702.084842857144
+            }
+          }
+        },
+        "replay": {
+          "decisions": 64,
+          "storage_savings_fraction": 0.1148976981639862,
+          "mean_write_latency_us": 15350.7711875,
+          "p95_write_latency_us": 65225.488,
+          "budget_miss_fraction": 1.0,
+          "replayed_serial_throughput_mib_s": 65.14330698996356,
+          "mean_prediction_us": 5.95771875,
+          "codec_counts": {
+            "none": 34,
+            "lz4": 26,
+            "zstd": 4
+          }
+        }
+      },
+      "all_settings": {
+        "prediction_error": {
+          "none": {
+            "stored_bytes": {
+              "mae": 589824.0,
+              "median_absolute_error": 786432.0
+            },
+            "write_latency_us": {
+              "mae": 9470.584223378342,
+              "median_absolute_error": 9910.951773913042
+            }
+          },
+          "lz4": {
+            "stored_bytes": {
+              "mae": 576614.5,
+              "median_absolute_error": 725129.5
+            },
+            "write_latency_us": {
+              "mae": 11804.071684904222,
+              "median_absolute_error": 9700.513785714287
+            }
+          },
+          "zstd": {
+            "stored_bytes": {
+              "mae": 576778.1666666666,
+              "median_absolute_error": 724439.1666666666
+            },
+            "write_latency_us": {
+              "mae": 18157.797117648908,
+              "median_absolute_error": 15220.426239130433
+            }
+          }
+        },
+        "replay": {
+          "decisions": 576,
+          "storage_savings_fraction": 0.12899527095613028,
+          "mean_write_latency_us": 7572.643713541666,
+          "p95_write_latency_us": 24643.601,
+          "budget_miss_fraction": 0.8385416666666666,
+          "replayed_serial_throughput_mib_s": 57.773746732286796,
+          "mean_prediction_us": 5.919842013888889,
+          "codec_counts": {
+            "none": 282,
+            "lz4": 223,
+            "zstd": 71
+          }
+        }
+      }
+    },
+    "expanded_pilot": {
+      "sha256": "18784ac1cab3006f903d15bedca03b96103ddff7c822b411e2394e18fba7dabf",
+      "settings": {
+        "max_depth": 5,
+        "min_samples_leaf": 2,
+        "seed": 42
+      },
+      "original_settings": {
+        "prediction_error": {
+          "none": {
+            "stored_bytes": {
+              "mae": 0.0,
+              "median_absolute_error": 0.0
+            },
+            "write_latency_us": {
+              "mae": 10960.675017968751,
+              "median_absolute_error": 8355.592175
+            }
+          },
+          "lz4": {
+            "stored_bytes": {
+              "mae": 131024.375,
+              "median_absolute_error": 131011.25
+            },
+            "write_latency_us": {
+              "mae": 12270.324533765386,
+              "median_absolute_error": 11432.536920454539
+            }
+          },
+          "zstd": {
+            "stored_bytes": {
+              "mae": 133773.25,
+              "median_absolute_error": 133807.5
+            },
+            "write_latency_us": {
+              "mae": 15601.491263020836,
+              "median_absolute_error": 14186.662406250003
+            }
+          }
+        },
+        "replay": {
+          "decisions": 64,
+          "storage_savings_fraction": 0.12228304147720337,
+          "mean_write_latency_us": 13944.854,
+          "p95_write_latency_us": 31215.823,
+          "budget_miss_fraction": 1.0,
+          "replayed_serial_throughput_mib_s": 71.71104121993676,
+          "mean_prediction_us": 5.410375,
+          "codec_counts": {
+            "none": 32,
+            "lz4": 32,
+            "zstd": 0
+          }
+        }
+      },
+      "all_settings": {
+        "prediction_error": {
+          "none": {
+            "stored_bytes": {
+              "mae": 0.0,
+              "median_absolute_error": 0.0
+            },
+            "write_latency_us": {
+              "mae": 5695.386705543568,
+              "median_absolute_error": 4018.0364562500054
+            }
+          },
+          "lz4": {
+            "stored_bytes": {
+              "mae": 57307.541666666664,
+              "median_absolute_error": 32735.625
+            },
+            "write_latency_us": {
+              "mae": 5897.910611129562,
+              "median_absolute_error": 3996.1253922619035
+            }
+          },
+          "zstd": {
+            "stored_bytes": {
+              "mae": 58453.125,
+              "median_absolute_error": 33356.375
+            },
+            "write_latency_us": {
+              "mae": 6776.765703406162,
+              "median_absolute_error": 4449.0998046875
+            }
+          }
+        },
+        "replay": {
+          "decisions": 576,
+          "storage_savings_fraction": 0.13980138869512648,
+          "mean_write_latency_us": 7950.168918402778,
+          "p95_write_latency_us": 26717.999,
+          "budget_miss_fraction": 0.9236111111111112,
+          "replayed_serial_throughput_mib_s": 55.030277279680185,
+          "mean_prediction_us": 5.484560763888889,
+          "codec_counts": {
+            "none": 192,
+            "lz4": 256,
+            "zstd": 128
+          }
+        }
+      }
+    },
+    "expanded_full": {
+      "sha256": "038f99500da20301182bc9175515d6466c8468e98ef24ade8d1ced39f8401a5d",
+      "settings": {
+        "max_depth": 5,
+        "min_samples_leaf": 2,
+        "seed": 42
+      },
+      "original_settings": {
+        "prediction_error": {
+          "none": {
+            "stored_bytes": {
+              "mae": 0.0,
+              "median_absolute_error": 0.0
+            },
+            "write_latency_us": {
+              "mae": 10466.53719596336,
+              "median_absolute_error": 8841.598061855668
+            }
+          },
+          "lz4": {
+            "stored_bytes": {
+              "mae": 131024.375,
+              "median_absolute_error": 131011.25
+            },
+            "write_latency_us": {
+              "mae": 12270.324533765388,
+              "median_absolute_error": 11432.536920454542
+            }
+          },
+          "zstd": {
+            "stored_bytes": {
+              "mae": 133773.25,
+              "median_absolute_error": 133807.5
+            },
+            "write_latency_us": {
+              "mae": 15777.92044344179,
+              "median_absolute_error": 12083.818572366505
+            }
+          }
+        },
+        "replay": {
+          "decisions": 64,
+          "storage_savings_fraction": 0.11464196443557739,
+          "mean_write_latency_us": 13593.56340625,
+          "p95_write_latency_us": 30815.032,
+          "budget_miss_fraction": 1.0,
+          "replayed_serial_throughput_mib_s": 73.5642281655319,
+          "mean_prediction_us": 5.945609375,
+          "codec_counts": {
+            "none": 34,
+            "lz4": 30,
+            "zstd": 0
+          }
+        }
+      },
+      "all_settings": {
+        "prediction_error": {
+          "none": {
+            "stored_bytes": {
+              "mae": 0.0,
+              "median_absolute_error": 0.0
+            },
+            "write_latency_us": {
+              "mae": 5050.999232835544,
+              "median_absolute_error": 2291.0858101265826
+            }
+          },
+          "lz4": {
+            "stored_bytes": {
+              "mae": 57307.541666666664,
+              "median_absolute_error": 32735.625
+            },
+            "write_latency_us": {
+              "mae": 5457.918069939635,
+              "median_absolute_error": 3018.7340804408195
+            }
+          },
+          "zstd": {
+            "stored_bytes": {
+              "mae": 58453.125,
+              "median_absolute_error": 33356.375
+            },
+            "write_latency_us": {
+              "mae": 6470.635145623635,
+              "median_absolute_error": 2464.2794728260883
+            }
+          }
+        },
+        "replay": {
+          "decisions": 576,
+          "storage_savings_fraction": 0.13018151691981728,
+          "mean_write_latency_us": 8365.484453125,
+          "p95_write_latency_us": 26717.999,
+          "budget_miss_fraction": 0.8489583333333334,
+          "replayed_serial_throughput_mib_s": 52.298226414917075,
+          "mean_prediction_us": 5.847032986111111,
+          "codec_counts": {
+            "none": 231,
+            "lz4": 198,
+            "zstd": 147
+          }
+        }
+      }
+    }
+  }
+}

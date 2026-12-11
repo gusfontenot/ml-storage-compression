@@ -1,33 +1,25 @@
 # ML storage compression
 
-Python selector: no compression, LZ4, or Zstandard.
+Compare no compression, LZ4, Zstandard, and an ML selector that chooses a codec for each chunk.
 
-## Setup
+## Quick start
 
-```bash
-python3 -m venv .venv
-.venv/bin/pip install -r requirements-lock.txt
-```
+From the repository root, set up the Python 3.12 environment once and run the full experiment suite.
 
-## Demo
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements-lock.txt
+bash scripts/run_experiments.sh all
 
-```bash
-.venv/bin/python -m examples.make_demo_data
-.venv/bin/python -m compression_ml.selector artifacts/synthetic.csv --budget-us 1000
-```
+Live runs require Linux with cgroups v2 and a working systemd user session. On WSL, enable systemd first. The full suite downloads several gigabytes and can take over an hour.
 
-Demo data: generated values.
+## Run one group
 
-## Tests
+| Command | What it runs |
+|---|---|
+| `bash scripts/run_experiments.sh checks` | Demo, unit tests, and saved-results checks. Runs without systemd. |
+| `bash scripts/run_experiments.sh synthetic` | Live pilot, CPU-feature and training-coverage comparisons, seed checks, and sustained write verification. |
+| `bash scripts/run_experiments.sh real-world` | NapierOne, Silesia, and Enron, including mixed training. |
 
-```bash
-.venv/bin/python -m unittest discover -s tests -v
-```
+The runner prints the new results directory under `artifacts/`. Use `bash scripts/run_experiments.sh --help` to choose an output directory or run NapierOne and the external comparisons separately.
 
-Pilot model and benchmark commands: [Pilot](docs/PILOT.md).
-
-Current measurements: [Results](docs/RESULTS.md).
-
-Repeat the experiments: [Instructions](docs/REPRODUCE.md).
-
-Next runs and history: [Experiments](experiments/README.md).
+For individual commands and benchmark settings, see the [reproduction guide](docs/REPRODUCE.md), [NapierOne guide](docs/NAPIERONE.md), and [Silesia and Enron guide](docs/GENERALIZATION.md).

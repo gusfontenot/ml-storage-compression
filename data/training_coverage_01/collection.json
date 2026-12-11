@@ -1,0 +1,74 @@
+{
+  "status": "complete",
+  "started_utc": "2026-12-01T16:43:32.278190+00:00",
+  "commit": "e40d80f8e915c124b2ddbed3f9722a00f4ac61dc",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "seed": 42,
+  "rounds": 4,
+  "chunk_sizes": [
+    65536,
+    262144,
+    1048576
+  ],
+  "quotas_percent": [
+    25,
+    50,
+    100
+  ],
+  "periods_us": [
+    20000,
+    100000
+  ],
+  "chunks_per_trial": 8,
+  "workloads": {
+    "repetitive": 0,
+    "mix_512": 512,
+    "mix_1024": 1024,
+    "mixed": 2048,
+    "mix_2560": 2560,
+    "mix_3072": 3072,
+    "mix_3584": 3584,
+    "random": 4096
+  },
+  "validation_workload": "mix_3072",
+  "excluded_workload": "mix_1536",
+  "source_sha256": {
+    "benchmarks/collect_coverage.py": "e714000fb2ec0ed443053210e6e22d7a47e8a927ead0e13d2b7121e3965c0814",
+    "benchmarks/collect_measurements.py": "9184a9a0d6deaefe56b841d037ba8647de6e553447436cbdd834854fd811608a",
+    "benchmarks/cpu_state.py": "5d9a1598bf85699ef9fc223ee2cb79e8492ebadf61026d58c97caee7042bdeac",
+    "benchmarks/collect_pilot.py": "73424eb1ec30274a7b6da19774e2cab792e3e23bd51eecc92c6f88971f0a206e",
+    "compression_ml/selector.py": "c138b943a0af2e13d7e8a028a89dd47d7ec04fdc09f3b3e806e2c340b2cdd001"
+  },
+  "input_sha256": {
+    "repetitive_65536.bin": "59552143bf057906f2eb22d154b6e349ef6c44f80715d048afd8a3784eb7ba6f",
+    "repetitive_262144.bin": "e4d28b25bb903968be52d1789f74d4783dc125acdfff3879d020cd5d9a2192ab",
+    "repetitive_1048576.bin": "feae15bbe64968c2af8cb6d88018b9543b4273ccb8a90cc15752f7d13567c083",
+    "mix_512_65536.bin": "28bda0557fc6910106d5f5ad14b85e9d1b2f4f35beb441a3eefb61a2dfdc3e0b",
+    "mix_512_262144.bin": "6aca84aad76889cc49b6645d9c61e74b695bb3b8bd1613da76a2113a655366ea",
+    "mix_512_1048576.bin": "57e51fa6891b7e2a0016128fbfb8117e53a4fa94d16fbc298c5d545dee24d294",
+    "mix_1024_65536.bin": "c923096fef304bf99e31a4219d997f900fccc5e8d36df55133e217831dbcb109",
+    "mix_1024_262144.bin": "b081033721c891d6702b6b8ca94dc39c390a26374d2457e159ac1a10dffe61cc",
+    "mix_1024_1048576.bin": "1e396ae85bbff97bd614827e8ddc211ec247c5de7076d1e9a9c1354ca81ba242",
+    "mixed_65536.bin": "513ff3df25180fd42fdd3889eb3d3848dbaf9a037f92a60d1cf69b7c4efdc9e4",
+    "mixed_262144.bin": "fbedf2fbfbaee78d97b924e48609c6e7b245bf506c1648ff873d50d397029f2b",
+    "mixed_1048576.bin": "632defcf117b76c1adbb7dd7c1abe93655d33780307bd954bf909febf40b17a8",
+    "mix_2560_65536.bin": "ade5b40bcede952dffdabf6726c480e8031fc9c00bc2c308e89d76557602fe9f",
+    "mix_2560_262144.bin": "1b6afc2642441a61d8bbe30f00d64880f0fe04a96aafe1a7598790449c971a96",
+    "mix_2560_1048576.bin": "3c8346b22916fbb053c720d65e5ba5593d5b0a552b42deb2c4ac02fa2ba805b2",
+    "mix_3072_65536.bin": "73a59bb88b031960fd4bf5c458d7687fa2b48f23c263f54ee7d97c9a37ebfffd",
+    "mix_3072_262144.bin": "31332a18475cae263addb3ced5d593c12fa4efa381c9f7ef01a113f95de4fbc0",
+    "mix_3072_1048576.bin": "39214ab8893352317f76aac204e14d3f06941323ddfa4e9200e7d6c8c1cf2258",
+    "mix_3584_65536.bin": "02c295288844d7738114c152c6e8eceea8215d4dbacbee2414414bd81eb5a2dc",
+    "mix_3584_262144.bin": "b7b851d9ec796cbcd1de84a0c113ee2fac470837f718718642ff01abc218e396",
+    "mix_3584_1048576.bin": "64c08715cae7f59f1bbc5f8da74a70a00093ac266edf9b64486dc2e977fda026",
+    "random_65536.bin": "a329791fff31698e39f6d1b859f0b7269c35e57c33e1e35d627cbd6fbef4c4be",
+    "random_262144.bin": "8d11e16310f21ccfef8ddf34f3c3fed49ac4118221c419536a45b5007f17d203",
+    "random_1048576.bin": "375449a0571bd41b204c6cdd275ef3c1a9afd56b86522341b09fe30f50889639"
+  },
+  "completed_trials": 576,
+  "order": "All workload/size/quota/period/round combinations shuffled with seed 42",
+  "planned_trials": 576,
+  "rows": 13824,
+  "data_sha256": "936469071baf1dc466d464d61f7d7ebb738e7d176e837218122ef88578f894e1",
+  "elapsed_seconds": 318.3167294519999
+}

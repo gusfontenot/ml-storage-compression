@@ -14,6 +14,24 @@ from compression_ml.selector import (
 
 
 class SelectorTests(unittest.TestCase):
+    def test_training_seed_and_export(self):
+        from sklearn.tree import DecisionTreeRegressor
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "demo.csv"
+            generate(path)
+            training, validation, _ = split_workloads(load_data(path), "synthetic-7")
+        model = train(training, FEATURES, seed=7)
+        self.assertEqual(model["settings"]["seed"], 7)
+        self.assertEqual(model, train(training, FEATURES, seed=7))
+        for codec in CODECS:
+            rows = [group[codec] for group in training]
+            for target in ("stored_bytes", "write_latency_us"):
+                tree = DecisionTreeRegressor(max_depth=5, min_samples_leaf=2, random_state=7)
+                tree.fit([[row[f] for f in FEATURES] for row in rows], [row[target] for row in rows])
+                expected = tree.predict([[g["none"][f] for f in FEATURES] for g in validation])
+                for group, value in zip(validation, expected):
+                    self.assertAlmostEqual(predict(model, group["none"])[codec][target], value)
+
     def test_budget_and_fallback(self):
         predictions = {c: {"stored_bytes": s, "write_latency_us": t}
                        for c, s, t in (("none", 100, 1), ("lz4", 60, 3), ("zstd", 30, 7))}

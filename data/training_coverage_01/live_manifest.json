@@ -1,0 +1,43 @@
+{
+  "status": "complete",
+  "started_utc": "2026-12-01T16:53:40.117587+00:00",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "training_directory": "/home/joelbust/compression/ml-storage-compression/data/training_coverage_01",
+  "data_sha256": "936469071baf1dc466d464d61f7d7ebb738e7d176e837218122ef88578f894e1",
+  "budget_us": 2000,
+  "models": {
+    "original_pilot": "73a3e3d14c974d104ac053f6698ba6077fb88738f39c96e5e918f3e3b4441c0f",
+    "original_full": "6ec6fdf285bc7b36bf0b9a8860225ffb526c03dd48f2a73c9e4ea1df0313460a",
+    "expanded_pilot": "18784ac1cab3006f903d15bedca03b96103ddff7c822b411e2394e18fba7dabf",
+    "expanded_full": "038f99500da20301182bc9175515d6466c8468e98ef24ade8d1ced39f8401a5d"
+  },
+  "settings": {
+    "chunk_sizes": [
+      65536,
+      262144,
+      1048576
+    ],
+    "quotas_percent": [
+      25,
+      50,
+      100
+    ],
+    "periods_us": [
+      20000,
+      100000
+    ],
+    "rounds": 4,
+    "validation_workload": "mix_3072"
+  },
+  "source_sha256": {
+    "benchmarks/test_coverage_live.py": "c91cf9ee2c54c961a3b96c1951ec8a04c52721fb2127cf2ddd1ef11c0b6020d3",
+    "benchmarks/collect_measurements.py": "9184a9a0d6deaefe56b841d037ba8647de6e553447436cbdd834854fd811608a",
+    "benchmarks/collect_pilot.py": "73424eb1ec30274a7b6da19774e2cab792e3e23bd51eecc92c6f88971f0a206e",
+    "benchmarks/cpu_state.py": "5d9a1598bf85699ef9fc223ee2cb79e8492ebadf61026d58c97caee7042bdeac",
+    "compression_ml/selector.py": "c138b943a0af2e13d7e8a028a89dd47d7ec04fdc09f3b3e806e2c340b2cdd001"
+  },
+  "completed_trials": 504,
+  "order": "Configuration/round blocks shuffled with seed 42; policies shuffled within each block",
+  "planned_trials": 504,
+  "elapsed_seconds": 160.858730465
+}

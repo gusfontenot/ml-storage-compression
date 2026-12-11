@@ -1,0 +1,33 @@
+- Goal: test broader training coverage without changing the model type or latency target.
+- Environment: Ubuntu 24.04.2 on WSL2.
+- Data: 13,824 measured codec writes. Every write passed readback.
+- Chunk sizes: 64 KiB, 256 KiB, 1 MiB.
+- CPU quotas: 25%, 50%, 100%.
+- CPU periods: 20 ms, 100 ms.
+- Four rounds per configuration: two normal and two with CPU contention.
+- Configuration order shuffled with seed 42. Collection took about five minutes.
+- Compared original and expanded coverage using fresh data from the same collection.
+- Original training: 448 decisions. Expanded training: 4,032 decisions.
+- Validation: held out all mix_3072 data, including every size, quota, period, and repeat.
+- Original-settings validation: 64 decisions. Full-range validation: 576 decisions.
+- Both pilot and full models were retrained. Tree settings stayed at depth 5, minimum leaf size 2, and seed 42.
+- Offline, original settings: full-model mean replayed write time improved from 15.35 to 13.59 ms (11.4% lower).
+- Offline, original settings: full-model savings stayed similar, at 11.49% before and 11.46% after. All replayed writes missed 2 ms.
+- Offline, full range: full-model timing MAE improved by 46.7% for no compression, 53.8% for LZ4, and 64.4% for Zstd.
+- Offline, full range: full-model mean replayed write time worsened from 7.57 to 8.37 ms. Budget misses increased from 83.9% to 84.9%.
+- Live testing: compared all four saved models with no compression, LZ4, and Zstd. No retraining during the test.
+- All 4,032 live writes passed readback. All 2,304 ML choices matched independent recalculation.
+- Live, full range: expanded full-model mean decision time improved from 8.14 to 7.44 ms (8.6% lower). Savings increased from 11.09% to 12.17%.
+- Live, full range: full-model median increased from 3.90 to 4.07 ms. P95 decreased from 21.69 to 19.91 ms.
+- Live, original settings: expanded full-model mean decision time improved from 13.12 to 11.50 ms, but savings fell from 11.12% to 8.41%.
+- Live fixed LZ4: 24.45% savings and 6.58 ms mean decision time across the full range.
+- The expanded full model missed 2 ms on all 576 live writes. Fixed LZ4 missed on 575 of 576.
+- Finding: broader coverage improved prediction accuracy and some live averages, but did not consistently improve codec choices or beat fixed LZ4.
+- This is one live run with timing variability, not proof of a repeatable speedup.
+- Sequential codec timing and changing system conditions limit the comparison. More coverage alone did not solve selection errors.
+- Saved data, settings, environment, models, and comparison: data/training_coverage_01/.
+- Raw measurements and logs: artifacts/coverage_pc_20261201_01/ (local only).
+- Reproduce: .venv/bin/python -m examples.reproduce_coverage data/training_coverage_01
+- Fresh collection: .venv/bin/python -m benchmarks.collect_coverage --output artifacts/coverage_repeat_01
+- Live comparison: .venv/bin/python -m benchmarks.test_coverage_live --output artifacts/coverage_live_repeat_01
+- Live results and combined measurements: data/training_coverage_01/live_results.json and live.csv.

@@ -51,6 +51,29 @@ benchmark and the experiment with recent CPU activity.
 - Both models missed the 2 ms budget on every write. All 320 live writes across the five policies passed readback.
 - The run's `results.json` records prediction errors, codec counts, storage savings, latency, and model hashes.
 
+## 07 — Expand training coverage
+
+- Collected 13,824 verified measurements on Ubuntu WSL2. Used 64 KiB, 256 KiB, and 1 MiB chunks; 25%, 50%, and 100% quotas; and 20 ms and 100 ms periods.
+- Shuffled configuration order. Used four rounds, with CPU contention in two rounds. Collection took about five minutes.
+- Kept tree depth 5, minimum leaf size 2, and seed 42. Compared original coverage (448 training decisions) with expanded coverage (4,032 training decisions) using fresh measurements from the same collection.
+- Held out all of `mix_3072`: 64 validation decisions at the original settings and 576 across all settings. Excluded `mix_1536`.
+- On the original settings, the full model's mean replayed write time fell from 15.35 to 13.59 ms (11.4% lower). Storage savings were similar: 11.49% before and 11.46% after. Both missed 2 ms on every replayed write.
+- Across all settings, the full model's timing prediction MAE fell by 46.7% for no compression, 53.8% for LZ4, and 64.4% for Zstd.
+- Better predictions did not consistently improve selection: across all settings, full-model mean replayed write time increased from 7.57 to 8.37 ms, and budget misses increased from 83.9% to 84.9%.
+- These are offline replay comparisons, not live benchmarks of the retrained models. Codec labels were measured sequentially and may reflect different CPU states. This does not isolate WSL2 as the cause of write latency.
+- Saved the [data and settings](../data/training_coverage_01/collection.json), [four-model comparison](../data/training_coverage_01/comparison.json), and [simple summary](training_coverage_01.txt).
+
+## 08 — Test the coverage models live
+
+- Loaded the four saved coverage models without retraining. Compared them with no compression, LZ4, and Zstd on held-out `mix_3072`.
+- Tested all 18 chunk-size/quota/period settings with four rounds, including two with CPU contention. Shuffled configuration blocks and policy order within each block.
+- All 4,032 writes passed readback. Recalculated all 2,304 ML choices from the recorded inputs and saved models; every choice matched. Raw CSV summaries and model hashes also matched.
+- Across all settings, the expanded full model's average decision time fell from 8.14 to 7.44 ms (8.6% lower). Storage savings increased from 11.09% to 12.17%. Its median increased from 3.90 to 4.07 ms, while p95 decreased from 21.69 to 19.91 ms.
+- Fixed LZ4 saved 24.45% with a 6.58 ms average decision time. The expanded full model missed the 2 ms target on all 576 writes; LZ4 missed it on 575 of 576.
+- On the original settings, the expanded full model's average decision time fell from 13.12 to 11.50 ms (12.4% lower), but savings fell from 11.12% to 8.41%. Both full models missed 2 ms on all 64 writes in this subset.
+- Coverage gave mixed live improvements and did not beat fixed LZ4. These sequential runs still include system timing variability; one run does not establish a repeatable speedup.
+- Saved the [live results](../data/training_coverage_01/live_results.json), [raw combined CSV](../data/training_coverage_01/live.csv), and [verification](../data/training_coverage_01/live_audit.json). Individual run logs remain in `artifacts/coverage_live_pc_20261201_01/`.
+
 ## Reproduce the experiments
 
 - See the [reproduction guide](../docs/REPRODUCE.md) for setup and commands for the CPU-feature comparison and earlier pilot runs.

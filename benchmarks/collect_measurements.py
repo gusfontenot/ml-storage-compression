@@ -1,4 +1,4 @@
-# Collecting the compression benchmarks and the cpu measurements 
+# Compression benchmarks and CPU metrics.
 
 import argparse
 from collections import Counter
@@ -17,7 +17,7 @@ import time
 import lz4.frame
 import zstandard
 
-# Direct script imports
+# Support direct script execution.
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from benchmarks.cpu_state import observe_cpu
@@ -25,7 +25,7 @@ from compression_ml.selector import RUNTIME_FEATURES, choose, load_model, predic
 
 CODECS = ("none", "lz4", "zstd")
 
-# CPU counters 
+# Cgroup CPU counters.
 STAT_KEYS = (
     "usage_usec",
     "user_usec",
@@ -35,7 +35,7 @@ STAT_KEYS = (
     "throttled_usec",
 )
 
-# CSV fields
+# Cgroup CSV fields.
 CG_FIELDS = (
     "cgroup_available",
     "quota_us",
@@ -45,7 +45,7 @@ CG_FIELDS = (
     *("cgroup_" + key for key in STAT_KEYS),
 )
 
-# Measurements recorded for each compression trial
+# Per-trial CSV fields.
 FIELDS = (
     "workload_id",
     "decision_id",
@@ -75,7 +75,6 @@ FIELDS = (
     *CG_FIELDS,
 )
 
-# Make sure value is positive
 def positive_int(text):
     value = int(text)
     if value <= 0:
@@ -83,7 +82,7 @@ def positive_int(text):
     return value
 
 
-# estimate entropy with the first 4 KiB chunk
+# Estimate entropy from the first 4 KiB.
 def sample_entropy(data):
     sample = data[:4096]
     return -sum(
@@ -92,14 +91,13 @@ def sample_entropy(data):
     )
 
 
-# collecting CPU limits and the usage and throttling from the cgroups v2
+# Read cgroup v2 CPU limits and counters.
 class CgroupCPU:
     def __init__(self, directory):
         self.directory = directory
         self.initial_limits = self.limits()
         self.snapshot()
 
-    # reading the cpu quota and period from cpu.max
     def limits(self):
         quota, period = (self.directory / "cpu.max").read_text().split()
         period = int(period)
@@ -108,14 +106,12 @@ class CgroupCPU:
         if period <= 0 or (quota != "max" and quota <= 0):
             raise ValueError("Invalid cpu.max")
 
-        # divide quota by period for the cpu capacity
         return {
             "quota_us": quota,
             "period_us": period,
             "quota_fraction": "" if quota == "max" else quota / period,
         }
 
-    # taking snapshot of current cumulative cpu counters
     def snapshot(self):
         lines = (self.directory / "cpu.stat").read_text().splitlines()
         values = {
@@ -123,14 +119,12 @@ class CgroupCPU:
             for key, value in (line.split() for line in lines)
         }
 
-        # ensure all counters are available
         missing = set(STAT_KEYS) - values.keys()
         if missing:
             raise ValueError(f"Missing cpu.stat counters: {sorted(missing)}")
 
         return {key: values[key] for key in STAT_KEYS}
 
-    # finding how much the counter changed between snapshots
     @staticmethod
     def delta(before, after):
         changes = {key: after[key] - before[key] for key in STAT_KEYS}
@@ -140,13 +134,12 @@ class CgroupCPU:
 
         return changes
 
-# finding the cgroup the benchmark process belongs to
+# Locate the process cgroup.
 def detect_cgroup(required):
     try:
         if platform.system() != "Linux":
             raise ValueError("Cgroup CPU monitoring requires Linux")
 
-        # finding cgroup v2 entry for process
         entries = Path("/proc/self/cgroup").read_text().splitlines()
         entry = next((line for line in entries if line.startswith("0::")), None)
 
@@ -157,7 +150,6 @@ def detect_cgroup(required):
         relative = entry.split(":", 2)[2].lstrip("/")
         directory = (root / relative).resolve()
 
-        # make sure resolved path is in cgroup fs
         if not directory.is_relative_to(root):
             raise ValueError("Cgroup path outside mount")
 
@@ -169,17 +161,15 @@ def detect_cgroup(required):
 
         return None, str(error)
 
-# running a single compression trial and collecting the performance metrics
+# Measure one compression trial.
 def measure(data, codec, destination, compressor, decompressor, monitor,
             decision_start=None, decision_cpu_start=None):
-    # if monitoring not available, leave cpu csv fields blank
     cg_metrics = {key: "" for key in CG_FIELDS}
     cg_metrics["cgroup_available"] = monitor is not None
 
     if monitor:
         limits = monitor.limits()
 
-        # make sure cpu limits havent changed since the run started
         if limits != monitor.initial_limits:
             raise ValueError("CPU quota changed during run")
 
@@ -187,7 +177,7 @@ def measure(data, codec, destination, compressor, decompressor, monitor,
         observation_start = time.perf_counter_ns()
         before = monitor.snapshot()
 
-    # measuring elapsed and cpu time for trial
+    # Start the compression and write timers.
     cpu_start = time.process_time_ns()
     start = time.perf_counter_ns()
 
@@ -197,7 +187,6 @@ def measure(data, codec, destination, compressor, decompressor, monitor,
     if decision_cpu_start is None:
         decision_cpu_start = cpu_start
 
-    # apply selected method
     if codec == "none":
         encoded = data
     elif codec == "lz4":
@@ -207,7 +196,7 @@ def measure(data, codec, destination, compressor, decompressor, monitor,
 
     compressed = time.perf_counter_ns()
 
-    # flush python buffer and call fsync so timing isnt stopped before os reports write sync
+    # Write and synchronize before stopping the timer.
     with destination.open("xb") as stream:
         stream.write(encoded)
         stream.flush()
@@ -218,7 +207,7 @@ def measure(data, codec, destination, compressor, decompressor, monitor,
     cpu_us = (cpu_finished - cpu_start) / 1000
     decision_us = (finished - decision_start) / 1000
 
-    # collect cpu stats before verifying
+    # Sample CPU counters before readback.
     if monitor:
         after = monitor.snapshot()
         cg_metrics["cgroup_observation_us"] = (time.perf_counter_ns() - observation_start) / 1000
@@ -230,7 +219,7 @@ def measure(data, codec, destination, compressor, decompressor, monitor,
         if monitor.limits() != limits:
             raise ValueError("CPU quota changed during trial")
 
-    # Read written file and decompress if compression was used
+    # Verify the saved bytes against the input.
     saved = destination.read_bytes()
 
     if codec == "none":
@@ -240,15 +229,12 @@ def measure(data, codec, destination, compressor, decompressor, monitor,
     else:
         restored = decompressor.decompress(saved)
 
-    # compare restored data to original for verification
     if restored != data:
         raise RuntimeError(f"Verification failed: {destination}")
 
     latency_us = (finished - start) / 1000
 
-    # return measurements for the trial
     return {
-        # size of encoded data written to file
         "stored_bytes": len(saved),
         "compression_us": (compressed - start) / 1000,
         "write_sync_us": (finished - compressed) / 1000,
@@ -263,9 +249,8 @@ def measure(data, codec, destination, compressor, decompressor, monitor,
         **cg_metrics,
     }
 
-# running benchmark over input workload and saving results
+# Run and record a benchmark.
 def run(args):
-    # only load model when one of the selectors is running
     model = None
     if args.codec == "ml":
         if args.model is None or args.budget_us is None:
@@ -281,13 +266,11 @@ def run(args):
     if not source.is_file() or source.stat().st_size == 0:
         raise ValueError("Nonempty input file required")
 
-    # enable cpu sampling during runtime if it is requested/required
     runtime_cpu = getattr(args, "runtime_cpu", False) or (
         model is not None and "cpu_utilization" in model["features"]
     )
     contend = getattr(args, "cpu_contention", False)
 
-    # finite cpu quota is needed for selector and contention testing
     needs_quota = model is not None or runtime_cpu or contend
     monitor, reason = detect_cgroup(args.require_cgroup or needs_quota)
 
@@ -301,7 +284,6 @@ def run(args):
     else:
         print(f"CPU stats: unavailable ({reason}); CSV fields blank")
 
-    # creating new output directory
     args.output.mkdir(parents=True, exist_ok=False)
     scratch = args.output / "trial_files"
     scratch.mkdir()
@@ -310,7 +292,7 @@ def run(args):
     decompressor = zstandard.ZstdDecompressor()
     rng = random.Random(args.seed)
 
-    # save environment and experiment settings
+    # Save run metadata.
     metadata = {
         "status": "running",
         "started_utc": datetime.now(timezone.utc).isoformat(),
@@ -346,14 +328,13 @@ def run(args):
     metadata_path = args.output / "metadata.json"
     metadata_path.write_text(json.dumps(metadata, indent=2) + "\n")
 
-    # keeping running totals for each method
     totals = {
         codec: {"input": 0, "stored": 0, "us": 0, "decision_us": 0,
                 "prediction_us": 0, "budget_misses": 0, "count": 0, "throttled_us": 0}
         for codec in codecs
     }
 
-    # measuring full run
+    # Start whole-workload timing.
     run_before = monitor.snapshot() if monitor else None
     run_start = time.perf_counter_ns()
 
@@ -366,19 +347,17 @@ def run(args):
             writer = csv.DictWriter(csv_file, fieldnames=fields)
             writer.writeheader()
 
-            # repeat worload to collect measurements over longer length of time
             for repeat in range(args.repeats):
                 with source.open("rb") as stream:
                     chunk_index = 0
 
                     while True:
-                        #Process single chunk at a time 
                         data = stream.read(args.chunk_bytes)
                         if not data:
                             break
 
                         order = ["ml"] if model is not None else list(codecs)
-                        # randomize order for less bias from a particular codec always running first
+                        # Shuffle codec order to reduce ordering bias.
                         if args.codec == "all":
                             rng.shuffle(order)
 
@@ -387,11 +366,10 @@ def run(args):
                             decision_cpu_start = time.process_time_ns()
                             decision_start = time.perf_counter_ns()
 
-                            # sample the recent cpu activity before processing chunk
                             if history and position == 0:
                                 runtime_context = history.context()
 
-                            # collect input features used by selectors
+                            # Collect selector inputs.
                             entropy = sample_entropy(data)
                             context = {"chunk_bytes": len(data), "sample_entropy": entropy}
 
@@ -399,18 +377,17 @@ def run(args):
                                 limits = monitor.limits()
                                 context["quota_fraction"] = limits["quota_fraction"]
                                 context["period_us"] = limits["period_us"]
-                                
+
                             context.update(runtime_context)
                             features_finished = time.perf_counter_ns()
                             prediction_us = 0
                             outside_range = ""
 
                             if model is not None:
-                                # predict size and letency for codec and choose one based on budget
+                                # Predict codec outcomes and choose a codec.
                                 codec = choose(predict(model, context), args.budget_us)
                                 prediction_us = (time.perf_counter_ns() - features_finished) / 1000
 
-                                # checking if any input features fell outside range during training
                                 ranges = model.get("training", {}).get("training_ranges", {})
                                 outside_range = False
 
@@ -426,13 +403,12 @@ def run(args):
                                 decision_start, decision_cpu_start,
                             )
 
-                            # check decision latency aganst budget
                             budget_missed = (
                                 metrics["decision_write_latency_us"] > args.budget_us
                                 if model is not None else ""
                             )
 
-                            # saving the measurements for current trial
+                            # Record the trial.
                             writer.writerow({
                                 "workload_id": args.workload_id or source.name,
                                 "decision_id": f"r{repeat}_c{chunk_index}",
@@ -452,7 +428,6 @@ def run(args):
                                 **metrics,
                             })
 
-                            # update overall measurements for codec used in the trial
                             total = totals[codec]
                             total["input"] += len(data)
                             total["stored"] += metrics["stored_bytes"]
@@ -465,15 +440,14 @@ def run(args):
                             if monitor:
                                 total["throttled_us"] += metrics["cgroup_throttled_usec"]
 
-                            # remove file so large workloads wont fill up disk
+                            # Remove verified output to bound disk use.
                             destination.unlink()
 
                         chunk_index += 1
 
-                # flush collected metrics afetr each workload repition
                 csv_file.flush()
 
-        # collect total cpu usage and throttling across full experiment loop
+        # Record whole-workload CPU counters.
         if monitor:
             metadata["run_cgroup_delta"] = monitor.delta(run_before, monitor.snapshot())
             metadata["run_cgroup_scope"] = (
@@ -487,12 +461,10 @@ def run(args):
         metadata["codec_counts"] = {codec: total["count"] for codec, total in totals.items()}
         total_input = sum(t["input"] for t in totals.values())
 
-        # calculate throughput using total amount of data processed and full runtime
         metadata["run_throughput_mib_s"] = (
             total_input / 2**20 / metadata["run_elapsed_seconds"]
         )
 
-        # combining the individual decision times 
         total_decision_us = sum(t["decision_us"] for t in totals.values())
         prediction_us = sum(total["prediction_us"] for total in totals.values())
         misses = sum(total["budget_misses"] for total in totals.values())
@@ -502,17 +474,14 @@ def run(args):
             misses / metadata["trials"] if model is not None else None
         )
 
-    # mark experiment as failed if error occurs 
     except (Exception, KeyboardInterrupt) as error:
         metadata["status"] = "failed"
         metadata["error"] = f"{type(error).__name__}: {error}"
         raise
 
     finally:
-        # save experiment status 
         metadata_path.write_text(json.dumps(metadata, indent=2) + "\n")
 
-    # print summary of results for each codec used in experiment
     for codec, total in totals.items():
         if total["count"] == 0:
             continue
@@ -536,7 +505,7 @@ def run(args):
     print(f"Results: {args.output / 'baseline.csv'}")
     print(f"Decision MiB/s: {metadata['decision_throughput_mib_s']:.2f}")
 
-# command line options for config and running benchmark
+# Command-line options.
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path)

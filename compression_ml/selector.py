@@ -66,7 +66,7 @@ def load_data(path, feature_set="auto"):
     return groups
 
 
-def train(groups, features, max_depth=5, min_samples_leaf=2):
+def train(groups, features, max_depth=5, min_samples_leaf=2, seed=42):
     from sklearn.tree import DecisionTreeRegressor
 
     models = {}
@@ -76,7 +76,7 @@ def train(groups, features, max_depth=5, min_samples_leaf=2):
         models[codec] = {}
         for target in TARGETS:
             model = DecisionTreeRegressor(
-                max_depth=max_depth, min_samples_leaf=min_samples_leaf, random_state=42,
+                max_depth=max_depth, min_samples_leaf=min_samples_leaf, random_state=seed,
             )
             model.fit(inputs, [row[target] for row in rows])
             tree = model.tree_
@@ -89,7 +89,7 @@ def train(groups, features, max_depth=5, min_samples_leaf=2):
             }
     return {
         "version": 1, "features": list(features), "models": models,
-        "settings": {"max_depth": max_depth, "min_samples_leaf": min_samples_leaf, "seed": 42},
+        "settings": {"max_depth": max_depth, "min_samples_leaf": min_samples_leaf, "seed": seed},
     }
 
 
@@ -226,8 +226,9 @@ def run(args):
     settings = {
         "max_depth": getattr(args, "max_depth", 5),
         "min_samples_leaf": getattr(args, "min_samples_leaf", 2),
+        "seed": getattr(args, "seed", 42),
     }
-    if any(value < 1 for value in settings.values()):
+    if settings["max_depth"] < 1 or settings["min_samples_leaf"] < 1:
         raise ValueError("Tree settings must be positive")
     model = train(training, features, **settings)
     data_only_model = train(training, basic, **settings)
@@ -241,7 +242,7 @@ def run(args):
         "test_workloads": test_workloads,
         "training_decisions": len(training),
         "test_decisions": len(testing),
-        "seed": 42,
+        "seed": settings["seed"],
         "training_ranges": ranges,
     }
     model["training"] = training_info
@@ -302,6 +303,7 @@ if __name__ == "__main__":
     parser.add_argument("--role", choices=("validation", "test"), default="test")
     parser.add_argument("--max-depth", type=int, default=5)
     parser.add_argument("--min-samples-leaf", type=int, default=2)
+    parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--log", type=Path, default=Path("experiments/runs.csv"))
     timestamp = datetime.now(timezone.utc).strftime("run_%Y%m%d_%H%M%S_%f")
     parser.add_argument("--output", type=Path, default=Path("artifacts") / timestamp)

@@ -1,4 +1,4 @@
-# Tests for synchronized writes and data integrity correctness
+# Tests for synchronized writes and readback verification.
 
 from argparse import Namespace
 import contextlib
@@ -35,7 +35,6 @@ class WriteVerificationTests(unittest.TestCase):
         )
 
     def test_write_sync_called_for_each_codec(self):
-        # confirm that each compression method synchronizes its output
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
 
@@ -59,7 +58,6 @@ class WriteVerificationTests(unittest.TestCase):
                     )
 
     def test_corrupted_output_fails_verification(self):
-        # simulate incorrect data being returned during readback
         with tempfile.TemporaryDirectory() as directory:
             destination = Path(directory) / "corrupted.bin"
 
@@ -92,7 +90,7 @@ class WriteVerificationTests(unittest.TestCase):
                             self.measure(codec, destination)
 
     def test_sync_time_included_in_latency(self):
-        # add a known delay to fsync and check the measured latency
+        # Add a known delay to fsync.
         original_fsync = benchmark.os.fsync
         delay_seconds = 0.025
 
@@ -124,7 +122,7 @@ class WriteVerificationTests(unittest.TestCase):
                     )
 
     def test_compressed_output_mismatch(self):
-        # use valid compressed data != input
+        # Return a valid compressed payload for different input.
         wrong_data = b"incorrect original data"
 
         encoded = {
@@ -148,7 +146,6 @@ class WriteVerificationTests(unittest.TestCase):
                             self.measure(codec, destination)
 
     def test_sync_failure_marks_run_failed(self):
-        # confirm that synchronization errors will invalidate the run
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             source = root / "input.bin"
@@ -198,7 +195,7 @@ class WriteVerificationTests(unittest.TestCase):
             self.assertEqual(len(rows), 0)
 
     def test_multichunk_workload_and_throughput(self):
-        # Process multiple chunks, including a partial final chunk.
+        # Include a partial final chunk.
         chunk_size = 1048576
         data = b"A" * (4 * chunk_size + 123)
 

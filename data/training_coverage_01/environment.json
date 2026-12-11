@@ -1,0 +1,13 @@
+{
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "python": "3.12.3",
+  "packages": {
+    "scikit-learn": "1.7.2",
+    "numpy": "2.5.4",
+    "scipy": "1.18.1",
+    "lz4": "4.4.5",
+    "zstandard": "0.25.0"
+  },
+  "verified_writes": 13824,
+  "raw_directory": "artifacts/coverage_pc_20261201_01"
+}
