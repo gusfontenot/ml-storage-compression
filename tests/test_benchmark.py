@@ -1,4 +1,4 @@
-"""Benchmark tests (simulated cgroup readings)."""
+# Benchmark tests
 from argparse import Namespace
 import contextlib
 import csv

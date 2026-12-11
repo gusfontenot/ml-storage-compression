@@ -1,4 +1,4 @@
-"""Tests for pre-decision CPU observations and full-model inference."""
+# Tests for pre decision CPU observations and full model inference
 
 from argparse import Namespace
 import contextlib

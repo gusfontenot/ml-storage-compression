@@ -1,4 +1,4 @@
-"""Result checks."""
+# checking results
 import copy
 import unittest
 

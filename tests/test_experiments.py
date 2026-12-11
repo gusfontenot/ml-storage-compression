@@ -1,4 +1,4 @@
-"""Collection splits and run history."""
+# Collection splits and run history
 from argparse import Namespace
 import contextlib
 import csv
